@@ -29,21 +29,26 @@ jobs:
         run: |
           cat << 'EOF' > dist/secret-menu.js
           (function(){
-            function setup(){
-              if (!document.getElementById("clean-ui-css")) {
-                const s = document.createElement("style");
-                s.id = "clean-ui-css";
-                s.innerHTML = `
-                  .jp-SideBar,
-                  #jp-left-stack,
-                  #jp-right-stack,
-                  #jp-bottom-panel,
-                  .jp-StatusBar {
-                    display: none !important;
-                  }
-                `;
-                document.head.appendChild(s);
+            function cleanLayout(){
+              [".jp-SideBar", "#jp-left-stack", "#jp-right-stack", "#jp-bottom-panel", ".jp-StatusBar"].forEach(sel => {
+                document.querySelectorAll(sel).forEach(el => {
+                  el.style.setProperty("display", "none", "important");
+                  el.style.setProperty("width", "0px", "important");
+                  el.style.setProperty("height", "0px", "important");
+                });
+              });
+              const dock = document.getElementById("jp-main-dock-panel");
+              if (dock) {
+                dock.style.setProperty("left", "0px", "important");
+                dock.style.setProperty("width", "100vw", "important");
+                dock.style.setProperty("bottom", "0px", "important");
               }
+            }
+
+            function setup(){
+              cleanLayout();
+              const obs = new MutationObserver(cleanLayout);
+              if (document.body) obs.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["style", "class"] });
 
               if (!document.getElementById("sc-btn") && document.body) {
                 const data = {
@@ -108,12 +113,11 @@ jobs:
             }
 
             if (document.readyState === "loading") { document.addEventListener("DOMContentLoaded", setup); } else { setup(); }
-            setTimeout(() => window.dispatchEvent(new Event("resize")), 1500);
-            setTimeout(() => window.dispatchEvent(new Event("resize")), 3500);
+            setTimeout(() => { cleanLayout(); window.dispatchEvent(new Event("resize")); }, 1500);
           })();
           EOF
-          sed -i 's|</body>|<script src="./secret-menu.js?v=5"></script></body>|g' dist/index.html
-          find dist -mindepth 2 -name "index.html" -exec sed -i 's|</body>|<script src="../secret-menu.js?v=5"></script></body>|g' {} +
+          sed -i 's|</body>|<script src="./secret-menu.js?v=6"></script></body>|g' dist/index.html
+          find dist -mindepth 2 -name "index.html" -exec sed -i 's|</body>|<script src="../secret-menu.js?v=6"></script></body>|g' {} +
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v5
         with:
