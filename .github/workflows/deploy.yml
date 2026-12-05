@@ -25,7 +25,7 @@ jobs:
         run: |
           cp README.md content
           jupyter lite build --contents content --output-dir dist
-      - name: Hide sidebars, bottom bar & inject secret menu
+      - name: Hide sidebars, fix full width & inject secret menu
         run: |
           cat << 'EOF' > dist/secret-menu.js
           (function(){
@@ -37,18 +37,30 @@ jobs:
                   el.style.setProperty("height", "0px", "important");
                 });
               });
-              const dock = document.getElementById("jp-main-dock-panel");
-              if (dock) {
-                dock.style.setProperty("left", "0px", "important");
-                dock.style.setProperty("width", "100vw", "important");
-                dock.style.setProperty("bottom", "0px", "important");
+
+              ["#jp-main-dock-panel", ".jp-LabShell", ".lm-DockPanel-widget", ".jp-MainAreaWidget", ".jp-NotebookPanel"].forEach(sel => {
+                document.querySelectorAll(sel).forEach(el => {
+                  el.style.setProperty("left", "0px", "important");
+                  el.style.setProperty("right", "0px", "important");
+                  el.style.setProperty("width", "100%", "important");
+                  el.style.setProperty("max-width", "100vw", "important");
+                });
+              });
+
+              const main = document.getElementById("main");
+              if (main) {
+                main.style.setProperty("height", "100vh", "important");
               }
             }
 
             function setup(){
               cleanLayout();
-              const obs = new MutationObserver(cleanLayout);
-              if (document.body) obs.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["style", "class"] });
+              const obs = new MutationObserver(() => {
+                cleanLayout();
+              });
+              if (document.body) {
+                obs.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["style", "class"] });
+              }
 
               if (!document.getElementById("sc-btn") && document.body) {
                 const data = {
@@ -113,11 +125,12 @@ jobs:
             }
 
             if (document.readyState === "loading") { document.addEventListener("DOMContentLoaded", setup); } else { setup(); }
-            setTimeout(() => { cleanLayout(); window.dispatchEvent(new Event("resize")); }, 1500);
+            [500, 1500, 3000].forEach(t => setTimeout(() => { cleanLayout(); window.dispatchEvent(new Event("resize")); }, t));
           })();
           EOF
-          sed -i 's|</body>|<script src="./secret-menu.js?v=6"></script></body>|g' dist/index.html
-          find dist -mindepth 2 -name "index.html" -exec sed -i 's|</body>|<script src="../secret-menu.js?v=6"></script></body>|g' {} +
+          sed -i 's|</body>|<script src="./secret-menu.js?v=7"></script></body>|g' dist/index.html
+          find dist -mindepth 2 -name "index.html" -exec sed -i 's|</body>|<script src="../secret-menu.js?v=7"></script></body>|g' {} +
+          rm -f dist/service-worker.js dist/serviceworker.js
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v5
         with:
